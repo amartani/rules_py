@@ -75,6 +75,20 @@ filegroup(
 )
 """.format(index_select_clauses = indent(pprint(index_select_clauses), "        ").lstrip()))
 
+    # Build a per-venv mapping of all packages available in that venv.
+    all_requirements_by_cfg = {}
+    for package_name, specs in packages.items():
+        for cfg in specs.keys():
+            all_requirements_by_cfg.setdefault("//venv:" + cfg, []).append("//" + package_name + ":lib")
+
+    content.append("""
+py_library(
+    name = "all_requirements",
+    deps = select({all_requirements_select}),
+    visibility = ["//visibility:public"],
+)
+""".format(all_requirements_select = indent(pprint(all_requirements_by_cfg), "        ").lstrip()))
+
     repository_ctx.file("BUILD.bazel", "\n".join(content))
 
     ################################################################################
@@ -180,8 +194,10 @@ def incompatible_with(venvs, extra_constraints = []):
     content.append("""
 load("@rules_python//python:pip.bzl", "pip_utils")
 
-# We arne't compatible with this because it isn't constant over venvs.
-# all_requirements = []
+# A select()-based py_library target that includes all packages for the active venv.
+# Unlike rules_python's all_requirements (which is a static list), this works with
+# uv's multi-venv configuration by selecting the correct set at build time.
+all_requirements = ["@@{repo_name}//:all_requirements"]
 
 # We aren't compatible with this because it isn't constant over venvs.
 # all_whl_requirements_by_package = {{}}

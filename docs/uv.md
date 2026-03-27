@@ -260,6 +260,47 @@ py_library(
 @pypi//jinja2-cli/entrypoints:jinja2-cli  # A requirement's declared entrypoint
 ```
 
+## `all_requirements` and `requirement()`
+
+The hub's `requirements.bzl` provides helpers for referencing dependencies
+programmatically, similar to `rules_python`'s `pip.parse`.
+
+### `all_requirements`
+
+`all_requirements` is a list containing a single label to a hub-level
+`py_library` target. That target uses a `select()` to include all packages
+available for the active venv, making it venv-aware at build time.
+
+```starlark
+load("@pypi//:requirements.bzl", "all_requirements")
+
+py_library(
+    name = "my_lib",
+    srcs = ["my_lib.py"],
+    deps = all_requirements,
+)
+```
+
+Unlike `rules_python`'s `all_requirements` (a static list of every package
+label), uv's `all_requirements` adapts to whichever venv is active via
+`select()`. This means the packages included depend on the
+`--@pypi//venv=<name>` flag rather than being a fixed list.
+
+### `requirement(name)`
+
+`requirement(name)` returns the hub label for a specific package by name,
+normalizing the package name per PEP 503:
+
+```starlark
+load("@pypi//:requirements.bzl", "requirement")
+
+py_library(
+    name = "my_lib",
+    srcs = ["my_lib.py"],
+    deps = [requirement("requests")],
+)
+```
+
 This central hub wraps "spoke" internal venv repos. For instance if you have two
 venvs "a" and "b", then each hub target for a requirement is a `select()` alias
 over the venv targets in which that requirement is defined.

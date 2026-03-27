@@ -1,4 +1,5 @@
 load("@aspect_rules_py//py/unstable:defs.bzl", "py_venv_test")
+load("@pypi//:requirements.bzl", "all_requirements")
 
 py_venv_test(
     name = "include_group",
@@ -12,4 +13,15 @@ py_venv_test(
         "@pypi//pytest",
         "@pypi//setuptools",
     ],
+)
+
+py_venv_test(
+    name = "all_requirements_test",
+    srcs = [
+        "__test__.py",
+    ],
+    main = "__test__.py",
+    python_version = "3.11",
+    venv = "dev",
+    deps = all_requirements,
 )
